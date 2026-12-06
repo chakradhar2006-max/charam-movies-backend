@@ -3,6 +3,7 @@ Application configuration loaded from environment variables (.env).
 """
 import os
 from datetime import timedelta
+from urllib.parse import quote_plus
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -13,6 +14,14 @@ def _get_bool(name, default=False):
     if val is None:
         return default
     return val.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _ca_path():
+    try:
+        import certifi
+        return certifi.where()
+    except ImportError:
+        return "/etc/ssl/certs/ca-certificates.crt"
 
 
 class Config:
@@ -27,16 +36,19 @@ class Config:
     DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
     DB_PORT = os.getenv("DB_PORT", "3306")
     DB_NAME = os.getenv("DB_NAME", "charam_movies")
+    DB_SSL = _get_bool("DB_SSL", False)
 
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "DATABASE_URL",
-        f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?charset=utf8mb4",
+        f"mysql+pymysql://{quote_plus(DB_USER)}:{quote_plus(DB_PASSWORD)}@{DB_HOST}:{DB_PORT}/{DB_NAME}?charset=utf8mb4",
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {
         "pool_pre_ping": True,
         "pool_recycle": 280,
     }
+    if DB_SSL:
+        SQLALCHEMY_ENGINE_OPTIONS["connect_args"] = {"ssl": {"ca": _ca_path()}}
 
     # --- JWT ---
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "change-this-jwt-secret")
