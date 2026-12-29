@@ -7,4 +7,4 @@ Werkzeug
 gunicorn
 Flask-Cors
 bcrypt
-certifi
+
